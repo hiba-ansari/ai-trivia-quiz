@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Trivia Quiz</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Trivia Quiz</h1>
+        </header>
+        
+        <main id="main-content">
+            <section id="welcome-section" class="active">
+                <h2>Welcome to Trivia Quiz!</h2>
+                <p>Test your knowledge with our collection of interesting questions.</p>
+                <button id="start-quiz-btn">Start Quiz</button>
+            </section>
+            
+            <section id="quiz-section" class="hidden">
+                <div id="question-container">
+                    <div id="question-number">Question <span id="current-question">1</span> of <span id="total-questions">10</span></div>
+                    <h2 id="question-text">Loading question...</h2>
+                    <div id="options-container">
+                        <!-- Options will be dynamically inserted here -->
+                    </div>
+                    <button id="next-question-btn" class="hidden">Next Question</button>
+                </div>
+            </section>
+            
+            <section id="results-section" class="hidden">
+                <h2>Quiz Completed!</h2>
+                <p>Your score: <span id="final-score">0</span> out of <span id="total-possible">0</span></p>
+                <button id="restart-quiz-btn">Play Again</button>
+            </section>
+        </main>
+    </div>
+    
+    <script src="js/api/api-client.js"></script>
+    <script src="js/quiz-app.js"></script>
+</body>
+</html>
