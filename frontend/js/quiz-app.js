@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
     // DOM Elements
     const welcomeSection = document.getElementById('welcome-section');
     const quizSection = document.getElementById('quiz-section');
@@ -13,71 +13,132 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalQuestionsSpan = document.getElementById('total-questions');
     const finalScoreSpan = document.getElementById('final-score');
     const totalPossibleSpan = document.getElementById('total-possible');
+    const playerNameInput = document.getElementById('player-name-input');
+    const playerNameDisplay = document.getElementById('player-name');
+    const categorySelect = document.getElementById('category-select');
+    const difficultySelect = document.getElementById('difficulty-select');
+    const numQuestionsInput = document.getElementById('num-questions');
 
     // Quiz state
-    let questions = [];
+    let quizQuestions = []; // Changed from 'questions' to 'quizQuestions' for consistency
     let currentQuestionIndex = 0;
     let score = 0;
     let selectedOption = null;
+    let playerName = 'Guest'; // Default player name
     const apiClient = new window.ApiClient();
 
-    // Event listeners
-    startQuizBtn.addEventListener('click', startQuiz);
-    restartQuizBtn.addEventListener('click', startQuiz);
-    nextQuestionBtn.addEventListener('click', nextQuestion);
-
-    // Functions
-    async function startQuiz() {
-        try {
-            // Fetch questions from the backend
-            questions = await apiClient.getQuestions(5); // Get 5 random questions
-            currentQuestionIndex = 0;
-            score = 0;
-            selectedOption = null;
-
-            // Update total questions count
-            totalQuestionsSpan.textContent = questions.length;
-
-            // Show quiz section and hide others
-            welcomeSection.classList.add('hidden');
-            resultsSection.classList.add('hidden');
-            quizSection.classList.remove('hidden');
-
-            // Load first question
-            loadQuestion();
-        } catch (error) {
-            console.error('Error starting quiz:', error);
-            alert('Failed to load quiz questions. Please try again.');
+    // Function to update player name in the UI
+    function updatePlayerName(name) {
+        const playerNameSpan = document.getElementById('player-name');
+        if (playerNameSpan) {
+            playerNameSpan.textContent = name || 'Guest';
         }
+    }
+    
+    // Update player name to default or from localStorage
+    const savedName = localStorage.getItem('playerName') || 'Guest';
+    updatePlayerName(savedName);
+    
+    // Functions
+    function startQuiz() {
+        // Get values from the setup form
+        const playerName = document.getElementById('player-name-input').value || 'Guest';
+        const category = document.getElementById('category-select').value || null;
+        const difficulty = document.getElementById('difficulty-select').value || null;
+        const numQuestions = parseInt(document.getElementById('num-questions').value) || 5;
+
+        // Save player name to localStorage and update UI
+        localStorage.setItem('playerName', playerName);
+        updatePlayerName(playerName);
+
+        // Show loading state
+        const questionContainer = document.getElementById('question-container');
+        if (questionContainer) questionContainer.innerHTML = '<p>Loading questions...</p>';
+        
+        // Update question counter with actual number of questions
+        if (currentQuestionSpan) currentQuestionSpan.textContent = '1';
+        if (totalQuestionsSpan) totalQuestionsSpan.textContent = numQuestions;
+
+        console.log('Starting quiz with parameters:', { playerName, category, difficulty, numQuestions }); // Debug log
+
+        // Fetch questions with filters
+        apiClient.getQuestions(numQuestions, category, difficulty)
+            .then(questions => {
+                console.log('Received questions from API:', questions); // Debug log
+                if (!Array.isArray(questions) || questions.length === 0) {
+                    // Handle case where no questions match the criteria
+                    if (questionContainer) {
+                        questionContainer.innerHTML = `
+                            <div class="no-questions-message">
+                                <p>No questions available with the selected criteria.</p>
+                                <p>Please try different category or difficulty settings.</p>
+                            </div>
+                        `;
+                    }
+                    
+                    // Provide suggestions based on available data
+                    setTimeout(() => {
+                        if (questionContainer) {
+                            questionContainer.innerHTML += `
+                                <div class="available-options-hint">
+                                    <p><strong>Available categories:</strong> Geography, Science, Art, History, Literature</p>
+                                    <p><strong>Available difficulties:</strong> Easy, Medium (no Hard questions in database)</p>
+                                </div>
+                            `;
+                        }
+                    }, 1000);
+                    
+                    return; // Exit early since no questions are available
+                }
+                
+                // Initialize quiz state
+                currentQuestionIndex = 0;
+                score = 0;
+                quizQuestions = questions; // Store the fetched questions
+                
+                // Update total questions display
+                if (totalQuestionsSpan) totalQuestionsSpan.textContent = questions.length;
+                
+                // Show quiz section and load first question
+                if (welcomeSection) welcomeSection.classList.add('hidden');
+                if (quizSection) quizSection.classList.remove('hidden');
+                loadQuestion(currentQuestionIndex);
+            })
+            .catch(error => {
+                console.error('Error starting quiz:', error); // Enhanced error logging
+                if (questionContainer) {
+                    questionContainer.innerHTML = `<p>Error loading questions: ${error.message}</p>`;
+                }
+            });
     }
 
     function loadQuestion() {
         // Safety check: ensure questions array exists and has items
-        if (!questions || !Array.isArray(questions) || questions.length === 0) {
-            console.error('Questions array is not properly initialized:', questions);
-            optionsContainer.innerHTML = '<p>Error: No questions available.</p>';
+        if (!quizQuestions || !Array.isArray(quizQuestions) || quizQuestions.length === 0) {
+            console.error('Questions array is not properly initialized:', quizQuestions);
+            if (questionContainer) questionContainer.innerHTML = '<p>Error: No questions available.</p>';
             return;
         }
 
-        if (currentQuestionIndex >= questions.length) {
+        if (currentQuestionIndex >= quizQuestions.length) {
             showResults();
             return;
         }
 
-        const question = questions[currentQuestionIndex];
+        const question = quizQuestions[currentQuestionIndex]; // Changed from 'questions' to 'quizQuestions'
         
         // Safety check: ensure question object exists and has required properties
         if (!question) {
             console.error('Question object is undefined at index:', currentQuestionIndex);
-            optionsContainer.innerHTML = '<p>Error: Current question is unavailable.</p>';
+            if (questionContainer) questionContainer.innerHTML = '<p>Error: Current question is unavailable.</p>';
             return;
         }
 
-        questionText.textContent = question.questionText;
-        currentQuestionSpan.textContent = currentQuestionIndex + 1;
+        if (questionText) questionText.textContent = question.questionText;
+        if (currentQuestionSpan) currentQuestionSpan.textContent = currentQuestionIndex + 1;
 
         // Clear previous options
-        optionsContainer.innerHTML = '';
+        if (optionsContainer) optionsContainer.innerHTML = '';
 
         // Determine how options are provided in the question object
         let options = [];
@@ -97,14 +158,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Safety check: ensure options array is not empty
         if (options.length === 0) {
             console.error('No options found for question:', question);
-            optionsContainer.innerHTML = '<p>Error: No options available for this question.</p>';
+            if (optionsContainer) optionsContainer.innerHTML = '<p>Error: No options available for this question.</p>';
             return;
         }
 
         // Additional safety check: ensure options is an array before calling forEach
         if (!options || !Array.isArray(options)) {
             console.error('Options is not an array:', options, 'for question:', question);
-            optionsContainer.innerHTML = '<p>Error: Invalid options format for this question.</p>';
+            if (optionsContainer) optionsContainer.innerHTML = '<p>Error: Invalid options format for this question.</p>';
             return;
         }
 
@@ -114,12 +175,12 @@ document.addEventListener('DOMContentLoaded', () => {
             button.textContent = option;
             button.dataset.index = index;
             button.addEventListener('click', () => selectOption(button, option));
-            optionsContainer.appendChild(button);
+            if (optionsContainer) optionsContainer.appendChild(button);
         });
 
         // Reset selection state
         selectedOption = null;
-        nextQuestionBtn.classList.add('hidden');
+        if (nextQuestionBtn) nextQuestionBtn.classList.add('hidden');
     }
 
     function selectOption(button, optionText) {
@@ -133,11 +194,11 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedOption = optionText;
 
         // Enable next button
-        nextQuestionBtn.classList.remove('hidden');
+        if (nextQuestionBtn) nextQuestionBtn.classList.remove('hidden');
     }
 
     function nextQuestion() {
-        const currentQuestion = questions[currentQuestionIndex];
+        const currentQuestion = quizQuestions[currentQuestionIndex]; // Changed from 'questions' to 'quizQuestions'
         
         // Check if the selected answer is correct
         if (selectedOption === currentQuestion.correctAnswer) {
@@ -158,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         currentQuestionIndex++;
 
-        if (currentQuestionIndex < questions.length) {
+        if (currentQuestionIndex < quizQuestions.length) { // Changed from 'questions' to 'quizQuestions'
             setTimeout(() => {
                 loadQuestion();
             }, 1000); // Wait 1 second before loading next question
@@ -170,10 +231,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function showResults() {
-        finalScoreSpan.textContent = score;
-        totalPossibleSpan.textContent = questions.length;
+        if (finalScoreSpan) finalScoreSpan.textContent = score;
+        if (totalPossibleSpan) totalPossibleSpan.textContent = quizQuestions.length; // Changed from 'questions' to 'quizQuestions'
 
-        quizSection.classList.add('hidden');
-        resultsSection.classList.remove('hidden');
+        if (quizSection) quizSection.classList.add('hidden');
+        if (resultsSection) resultsSection.classList.remove('hidden');
     }
+    
+    function resetQuiz() {
+        // Reset game state
+        currentQuestionIndex = 0;
+        score = 0;
+        quizQuestions = [];
+        
+        // Show welcome section and hide quiz and results sections
+        if (welcomeSection) welcomeSection.classList.remove('hidden');
+        if (quizSection) quizSection.classList.add('hidden');
+        if (resultsSection) resultsSection.classList.add('hidden');
+        
+        // Reset question counter
+        if (currentQuestionSpan) currentQuestionSpan.textContent = '1';
+        if (totalQuestionsSpan) totalQuestionsSpan.textContent = '5';
+        
+        // Clear question container
+        if (questionContainer) questionContainer.innerHTML = '';
+        
+        // Pre-fill player name if previously entered
+        const savedName = localStorage.getItem('playerName');
+        if (savedName) {
+            if (playerNameInput) playerNameInput.value = savedName;
+            updatePlayerName(savedName);
+        }
+    }
+
+    // Event listeners
+    startQuizBtn.addEventListener('click', startQuiz);
+    restartQuizBtn.addEventListener('click', resetQuiz); // Changed to call resetQuiz function
+    nextQuestionBtn.addEventListener('click', nextQuestion);
+    playerNameInput.addEventListener('change', function() {
+        const name = playerNameInput.value || 'Guest';
+        updatePlayerName(name);
+    });
 });

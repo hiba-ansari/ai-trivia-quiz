@@ -5,9 +5,12 @@ import com.triviaquiz.repository.QuestionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.persistence.EntityManager;
+import javax.persistence.PersistenceContext;
 import javax.transaction.Transactional;
 import java.util.List;
-import java.util.Optional;
+import java.util.Random;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -16,12 +19,15 @@ public class QuestionService {
     @Autowired
     private QuestionRepository questionRepository;
     
+    @PersistenceContext
+    private EntityManager entityManager;
+    
     public List<Question> getAllQuestions() {
         return questionRepository.findAll();
     }
     
-    public Optional<Question> getQuestionById(Long id) {
-        return questionRepository.findById(id);
+    public Question getQuestionById(Long id) {
+        return questionRepository.findById(id).orElse(null);
     }
     
     public Question saveQuestion(Question question) {
@@ -52,16 +58,57 @@ public class QuestionService {
     
     public List<Question> getRandomQuestions(int count) {
         List<Question> allQuestions = questionRepository.findAll();
-        // Simple shuffle implementation to get random questions
-        java.util.Collections.shuffle(allQuestions);
-        return allQuestions.subList(0, Math.min(count, allQuestions.size()));
+        Random random = new Random();
+        return allQuestions.stream()
+                .sorted((q1, q2) -> random.nextInt())
+                .limit(count)
+                .collect(Collectors.toList());
     }
     
-    public List<Question> getQuestionsByCategory(String category) {
-        return questionRepository.findByCategory(category);
+    public List<Question> getRandomQuestionsWithFilters(int count, String category, String difficulty) {
+        // Build dynamic query based on filters
+        StringBuilder jpql = new StringBuilder("SELECT q FROM Question q WHERE 1=1");
+        if (category != null && !category.isEmpty()) {
+            jpql.append(" AND q.category = :category");
+        }
+        if (difficulty != null && !difficulty.isEmpty()) {
+            jpql.append(" AND q.difficultyLevel = :difficulty");
+        }
+        
+        javax.persistence.Query query = entityManager.createQuery(jpql.toString(), Question.class);
+        
+        if (category != null && !category.isEmpty()) {
+            query.setParameter("category", category);
+        }
+        if (difficulty != null && !difficulty.isEmpty()) {
+            query.setParameter("difficulty", difficulty);
+        }
+        
+        List<Question> filteredQuestions = query.getResultList();
+        
+        // Shuffle and limit results
+        Random random = new Random();
+        return filteredQuestions.stream()
+                .sorted((q1, q2) -> random.nextInt())
+                .limit(count)
+                .collect(Collectors.toList());
     }
     
-    public List<Question> getQuestionsByDifficulty(String difficulty) {
-        return questionRepository.findByDifficultyLevel(difficulty);
+    public List<Question> getQuestionsByCategory(String category, int count) {
+        List<Question> questions = questionRepository.findByCategory(category);
+        Random random = new Random();
+        return questions.stream()
+                .sorted((q1, q2) -> random.nextInt())
+                .limit(count)
+                .collect(Collectors.toList());
+    }
+    
+    public List<Question> getQuestionsByDifficulty(String difficulty, int count) {
+        List<Question> questions = questionRepository.findByDifficultyLevel(difficulty);
+        Random random = new Random();
+        return questions.stream()
+                .sorted((q1, q2) -> random.nextInt())
+                .limit(count)
+                .collect(Collectors.toList());
     }
 }

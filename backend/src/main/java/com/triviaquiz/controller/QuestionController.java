@@ -5,10 +5,8 @@ import com.triviaquiz.service.QuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import javax.validation.Valid;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 /**
  * REST controller for managing trivia quiz questions.
@@ -39,9 +37,12 @@ public class QuestionController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<Question> getQuestionById(@PathVariable Long id) {
-        return questionService.getQuestionById(id)
-                .map(question -> ResponseEntity.ok().body(question))
-                .orElse(ResponseEntity.notFound().build());
+        Question question = questionService.getQuestionById(id);
+        if (question != null) {
+            return ResponseEntity.ok(question);
+        } else {
+            return ResponseEntity.notFound().build();
+        }
     }
     
     /**
@@ -62,13 +63,12 @@ public class QuestionController {
      * @return ResponseEntity containing the updated question if successful, or 404 Not Found
      */
     @PutMapping("/{id}")
-    public ResponseEntity<Question> updateQuestion(
-            @PathVariable Long id, 
-            @Valid @RequestBody Question questionDetails) {
-        try {
-            Question updatedQuestion = questionService.updateQuestion(id, questionDetails);
+    public ResponseEntity<Question> updateQuestion(@PathVariable Long id, @Valid @RequestBody Question questionDetails) {
+        if (questionService.getQuestionById(id) != null) {
+            questionDetails.setId(id);
+            Question updatedQuestion = questionService.saveQuestion(questionDetails);
             return ResponseEntity.ok(updatedQuestion);
-        } catch (RuntimeException e) {
+        } else {
             return ResponseEntity.notFound().build();
         }
     }
@@ -80,44 +80,62 @@ public class QuestionController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteQuestion(@PathVariable Long id) {
-        try {
+        if (questionService.getQuestionById(id) != null) {
             questionService.deleteQuestion(id);
-            return ResponseEntity.ok().build();
-        } catch (RuntimeException e) {
+            return ResponseEntity.noContent().build();
+        } else {
             return ResponseEntity.notFound().build();
         }
     }
     
     /**
-     * Get a specified number of random questions.
-     * @param count the number of random questions to retrieve
-     * @return ResponseEntity containing a list of random questions
+     * Get a specified number of random questions, with optional filtering by category and difficulty.
+     * @param count the number of random questions to retrieve (default: 5)
+     * @param category optional category to filter by
+     * @param difficulty optional difficulty level to filter by
+     * @return ResponseEntity containing a list of random questions matching the criteria
      */
-    @GetMapping("/random/{count}")
-    public ResponseEntity<List<Question>> getRandomQuestions(@PathVariable int count) {
-        List<Question> questions = questionService.getRandomQuestions(count);
+    @GetMapping("/random")
+    public ResponseEntity<List<Question>> getRandomQuestionsWithFilters(
+            @RequestParam(defaultValue = "5") int count,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String difficulty) {
+        List<Question> questions = questionService.getRandomQuestionsWithFilters(count, category, difficulty);
         return ResponseEntity.ok(questions);
     }
     
     /**
-     * Get questions by category.
+     * Get questions by category with optional limit.
      * @param category the category to filter questions by
+     * @param count the maximum number of questions to return (default: 10)
      * @return ResponseEntity containing a list of questions in the specified category
      */
     @GetMapping("/category/{category}")
-    public ResponseEntity<List<Question>> getQuestionsByCategory(@PathVariable String category) {
-        List<Question> questions = questionService.getQuestionsByCategory(category);
+    public ResponseEntity<List<Question>> getQuestionsByCategory(
+            @PathVariable String category,
+            @RequestParam(defaultValue = "10") int count) {
+        List<Question> questions = questionService.getQuestionsByCategory(category, count);
         return ResponseEntity.ok(questions);
     }
     
     /**
-     * Get questions by difficulty level.
+     * Get questions by difficulty level with optional limit.
      * @param difficulty the difficulty level to filter questions by
+     * @param count the maximum number of questions to return (default: 10)
      * @return ResponseEntity containing a list of questions with the specified difficulty
      */
     @GetMapping("/difficulty/{difficulty}")
-    public ResponseEntity<List<Question>> getQuestionsByDifficulty(@PathVariable String difficulty) {
-        List<Question> questions = questionService.getQuestionsByDifficulty(difficulty);
+    public ResponseEntity<List<Question>> getQuestionsByDifficulty(
+            @PathVariable String difficulty,
+            @RequestParam(defaultValue = "10") int count) {
+        List<Question> questions = questionService.getQuestionsByDifficulty(difficulty, count);
+        return ResponseEntity.ok(questions);
+    }
+    
+    // Endpoint for getting a specific number of random questions without filters
+    @GetMapping("/random/{count}")
+    public ResponseEntity<List<Question>> getRandomQuestions(@PathVariable int count) {
+        List<Question> questions = questionService.getRandomQuestions(count);
         return ResponseEntity.ok(questions);
     }
 }

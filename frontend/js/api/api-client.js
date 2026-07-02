@@ -1,11 +1,20 @@
 class ApiClient {
-    constructor(baseURL = 'http://localhost:8080/api') {
+    constructor(baseURL = '/api') {
         this.baseURL = baseURL;
     }
 
-    async getQuestions(count = 10) {
+    async getQuestions(count = 10, category = null, difficulty = null) {
         try {
-            const response = await fetch(`${this.baseURL}/questions/random/${count}`);
+            // Build query parameters
+            const params = new URLSearchParams();
+            params.append('count', count);
+            if (category) params.append('category', category);
+            if (difficulty) params.append('difficulty', difficulty);
+            
+            const queryString = params.toString();
+            const url = `${this.baseURL}/questions/random${queryString ? '?' + queryString : ''}`;
+            
+            const response = await fetch(url);
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
@@ -57,6 +66,34 @@ class ApiClient {
             return await response.json();
         } catch (error) {
             console.error('Error creating question:', error);
+            throw error;
+        }
+    }
+    
+    // New method to get questions by category
+    async getQuestionsByCategory(category, count = 10) {
+        try {
+            const response = await fetch(`${this.baseURL}/questions/category/${category}?count=${count}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('Error fetching questions by category:', error);
+            throw error;
+        }
+    }
+    
+    // New method to get questions by difficulty
+    async getQuestionsByDifficulty(difficulty, count = 10) {
+        try {
+            const response = await fetch(`${this.baseURL}/questions/difficulty/${difficulty}?count=${count}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return await response.json();
+        } catch (error) {
+            console.error('Error fetching questions by difficulty:', error);
             throw error;
         }
     }

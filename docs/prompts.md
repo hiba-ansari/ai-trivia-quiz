@@ -1,0 +1,3 @@
+Here are some extra requirements I want the platform to have:
+1. **Game Start Screen**: The player should be able to input their name, select a category of questions to solve, select a difficulty and select the number of questions to solve. The player should then be able to start the game by clicking a button.
+2. **User Details**: The player should be able to input their name and the website should display the name in the top left corner. The game should also show the current question number out of the amount of questions the player chose.
