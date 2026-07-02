@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // DOM Elements
+    // DOM element references - moved to top of DOMContentLoaded callback
     const welcomeSection = document.getElementById('welcome-section');
     const quizSection = document.getElementById('quiz-section');
     const resultsSection = document.getElementById('results-section');
@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const categorySelect = document.getElementById('category-select');
     const difficultySelect = document.getElementById('difficulty-select');
     const numQuestionsInput = document.getElementById('num-questions');
+    const exitQuizBtn = document.getElementById('exit-quiz-btn'); // Added exit button reference
 
     // Quiz state
     let quizQuestions = []; // Changed from 'questions' to 'quizQuestions' for consistency
@@ -46,6 +47,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const category = document.getElementById('category-select').value || null;
         const difficulty = document.getElementById('difficulty-select').value || null;
         const numQuestions = parseInt(document.getElementById('num-questions').value) || 5;
+
+        // Save values to preserve them when returning to start screen
+        localStorage.setItem('lastPlayerName', playerName);
+        localStorage.setItem('lastCategory', category);
+        localStorage.setItem('lastDifficulty', difficulty);
+        localStorage.setItem('lastNumQuestions', numQuestions);
 
         // Save player name to localStorage and update UI
         localStorage.setItem('playerName', playerName);
@@ -302,9 +309,53 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Function to exit the current quiz and return to start screen
+    function exitQuiz() {
+        // Confirm with user before exiting
+        if (confirm("Are you sure you want to exit the current quiz? Your progress will be lost.")) {
+            // Reset quiz state
+            currentQuestionIndex = 0;
+            score = 0;
+            quizQuestions = [];
+            selectedOption = null;
+            
+            // Hide quiz section and show welcome section
+            if (quizSection) quizSection.classList.add('hidden');
+            if (welcomeSection) welcomeSection.classList.remove('hidden');
+            
+            // Restore last used settings if available
+            const lastPlayerName = localStorage.getItem('lastPlayerName');
+            const lastCategory = localStorage.getItem('lastCategory');
+            const lastDifficulty = localStorage.getItem('lastDifficulty');
+            const lastNumQuestions = localStorage.getItem('lastNumQuestions');
+            
+            if (lastPlayerName) playerNameInput.value = lastPlayerName;
+            if (lastCategory) categorySelect.value = lastCategory;
+            if (lastDifficulty) difficultySelect.value = lastDifficulty;
+            if (lastNumQuestions) numQuestionsInput.value = lastNumQuestions;
+        }
+    }
+
     // Event listeners
-    startQuizBtn.addEventListener('click', startQuiz);
-    restartQuizBtn.addEventListener('click', resetQuiz); // Changed to call resetQuiz function
+    if (startQuizBtn) {
+        startQuizBtn.addEventListener('click', startQuiz);
+    }
+
+    if (restartQuizBtn) {
+        restartQuizBtn.addEventListener('click', () => {
+            // Reset results section and go back to quiz
+            if (resultsSection) resultsSection.classList.add('hidden');
+            if (quizSection) quizSection.classList.remove('hidden');
+            // Restart the quiz with the same parameters
+            startQuiz();
+        });
+    }
+    
+    // Add event listener for exit button
+    if (exitQuizBtn) {
+        exitQuizBtn.addEventListener('click', exitQuiz);
+    }
+
     nextQuestionBtn.addEventListener('click', nextQuestion);
     playerNameInput.addEventListener('change', function() {
         const name = playerNameInput.value || 'Guest';
