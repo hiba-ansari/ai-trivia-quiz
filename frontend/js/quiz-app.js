@@ -113,6 +113,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function loadQuestion() {
+        console.log('loadQuestion called with currentQuestionIndex:', currentQuestionIndex); // Debug log
+        console.log('quizQuestions array:', quizQuestions); // Debug log
+        
         // Safety check: ensure questions array exists and has items
         if (!quizQuestions || !Array.isArray(quizQuestions) || quizQuestions.length === 0) {
             console.error('Questions array is not properly initialized:', quizQuestions);
@@ -120,7 +123,10 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        console.log('Current question index vs questions length:', currentQuestionIndex, '>=', quizQuestions.length); // Debug log
+        
         if (currentQuestionIndex >= quizQuestions.length) {
+            console.log('Reached end of questions, showing results'); // Debug log
             showResults();
             return;
         }
@@ -134,53 +140,85 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        if (questionText) questionText.textContent = question.questionText;
-        if (currentQuestionSpan) currentQuestionSpan.textContent = currentQuestionIndex + 1;
+        console.log('Loading question:', question); // Debug log
 
-        // Clear previous options
-        if (optionsContainer) optionsContainer.innerHTML = '';
+        // Create the question display dynamically within the question-container
+        if (questionContainer) {
+            // Create question HTML structure
+            let questionHtml = `<h3>${question.questionText}</h3>`;
+            questionHtml += `<div class="options-container">`;
+            
+            // Determine how options are provided in the question object
+            let options = [];
+            if (question.options && Array.isArray(question.options)) {
+                // If options are provided as an array
+                options = [...question.options]; // Create a copy to avoid potential mutation
+            } else {
+                // If options are provided as individual properties
+                options = [
+                    question.option1,
+                    question.option2,
+                    question.option3,
+                    question.option4
+                ].filter(option => option !== undefined && option !== null); // Filter out undefined/null values
+            }
 
-        // Determine how options are provided in the question object
-        let options = [];
-        if (question.options && Array.isArray(question.options)) {
-            // If options are provided as an array
-            options = [...question.options]; // Create a copy to avoid potential mutation
-        } else {
-            // If options are provided as individual properties
-            options = [
-                question.option1,
-                question.option2,
-                question.option3,
-                question.option4
-            ].filter(option => option !== undefined && option !== null); // Filter out undefined/null values
+            console.log('Options array:', options); // Debug log
+
+            // Safety check: ensure options array is not empty
+            if (options.length === 0) {
+                console.error('No options found for question:', question);
+                questionContainer.innerHTML = '<p>Error: No options available for this question.</p>';
+                return;
+            }
+
+            // Additional safety check: ensure options is an array before calling forEach
+            if (!options || !Array.isArray(options)) {
+                console.error('Options is not an array:', options, 'for question:', question);
+                questionContainer.innerHTML = '<p>Error: Invalid options format for this question.</p>';
+                return;
+            }
+
+            // Add options as buttons
+            options.forEach((option, index) => {
+                questionHtml += `<button class="option-button" data-index="${index}">${option}</button>`;
+            });
+            
+            questionHtml += `</div>`;
+            
+            // Insert the question HTML into the container
+            questionContainer.innerHTML = questionHtml;
+            
+            // Add event listeners to the dynamically created buttons
+            const optionButtons = questionContainer.querySelectorAll('.option-button');
+            optionButtons.forEach((button, index) => {
+                button.addEventListener('click', () => {
+                    // Remove selected class from all buttons
+                    optionButtons.forEach(btn => btn.classList.remove('selected'));
+                    
+                    // Add selected class to clicked button
+                    button.classList.add('selected');
+                    selectedOption = options[index];
+                    
+                    // Enable next button
+                    if (nextQuestionBtn) nextQuestionBtn.classList.remove('hidden');
+                });
+            });
+            
+            console.log('Added question and options to container'); // Debug log
         }
 
-        // Safety check: ensure options array is not empty
-        if (options.length === 0) {
-            console.error('No options found for question:', question);
-            if (optionsContainer) optionsContainer.innerHTML = '<p>Error: No options available for this question.</p>';
-            return;
+        if (currentQuestionSpan) {
+            currentQuestionSpan.textContent = currentQuestionIndex + 1;
+            console.log('Set question counter:', currentQuestionIndex + 1); // Debug log
         }
-
-        // Additional safety check: ensure options is an array before calling forEach
-        if (!options || !Array.isArray(options)) {
-            console.error('Options is not an array:', options, 'for question:', question);
-            if (optionsContainer) optionsContainer.innerHTML = '<p>Error: Invalid options format for this question.</p>';
-            return;
-        }
-
-        options.forEach((option, index) => {
-            const button = document.createElement('button');
-            button.className = 'option-button';
-            button.textContent = option;
-            button.dataset.index = index;
-            button.addEventListener('click', () => selectOption(button, option));
-            if (optionsContainer) optionsContainer.appendChild(button);
-        });
 
         // Reset selection state
         selectedOption = null;
-        if (nextQuestionBtn) nextQuestionBtn.classList.add('hidden');
+        if (nextQuestionBtn) {
+            nextQuestionBtn.classList.add('hidden');
+            console.log('Hidden next button'); // Debug log
+        }
     }
 
     function selectOption(button, optionText) {
