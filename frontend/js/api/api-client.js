@@ -101,3 +101,7 @@ class ApiClient {
 
 // Export the ApiClient for use in other modules
 window.ApiClient = ApiClient;
+
+// Create a global instance of the API client
+const apiClient = new ApiClient();
+window.apiClient = apiClient; // Make it globally accessible

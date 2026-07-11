@@ -162,6 +162,60 @@ section {
     color: #4a90e2;
 }
 
+/* Game Summary Styles */
+.summary-container {
+    margin-top: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.summary-item {
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border-left: 4px solid #ddd;
+}
+
+.correct-answer {
+    background-color: rgba(76, 175, 80, 0.1);
+    border-left-color: #4CAF50;
+}
+
+.incorrect-answer {
+    background-color: rgba(244, 67, 54, 0.1);
+    border-left-color: #F44336;
+}
+
+.question-number {
+    font-weight: bold;
+    margin: 0 0 5px 0;
+    color: #333;
+}
+
+.question-text {
+    margin: 5px 0;
+    font-style: italic;
+    color: #555;
+}
+
+.player-answer {
+    margin: 5px 0;
+    color: #2196F3;
+    font-weight: 500;
+}
+
+.correct-answer {
+    margin: 5px 0;
+    color: #4CAF50;
+    font-weight: 500;
+}
+
+.game-summary h3 {
+    margin-top: 0;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
     main {
