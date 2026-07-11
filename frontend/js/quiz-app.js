@@ -232,12 +232,22 @@ document.addEventListener('DOMContentLoaded', function() {
         selectedOption = null;
         answeredQuestions = []; // Reset the answered questions array
         
-        // Hide results section and show quiz section
+        // Hide results section and show welcome section
         if (resultsSection) resultsSection.classList.add('hidden');
-        if (quizSection) quizSection.classList.remove('hidden');
+        if (welcomeSection) welcomeSection.classList.remove('hidden');
         
-        // Load first question
-        loadQuestion(currentQuestionIndex);
+        // Restore last used settings if available
+        const lastPlayerName = localStorage.getItem('lastPlayerName');
+        const lastCategory = localStorage.getItem('lastCategory');
+        const lastDifficulty = localStorage.getItem('lastDifficulty');
+        const lastNumQuestions = localStorage.getItem('lastNumQuestions');
+        const lastGameMode = localStorage.getItem('lastGameMode');
+        
+        if (lastPlayerName) playerNameInput.value = lastPlayerName;
+        if (lastCategory) categorySelect.value = lastCategory;
+        if (lastDifficulty) difficultySelect.value = lastDifficulty;
+        if (lastNumQuestions) numQuestionsInput.value = lastNumQuestions;
+        if (lastGameMode) gameModeSelect.value = lastGameMode;
     }
 
     // Function to exit the current quiz and return to start screen
