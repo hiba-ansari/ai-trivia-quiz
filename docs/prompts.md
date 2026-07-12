@@ -4,7 +4,8 @@ Here are some extra requirements I want the platform to have:
 
 After starting a quiz, show an exit button to leave the current quiz and return to the start screen. Keep all game parameters in the start menu so that the player can easily change them.
 
-- Freeplay mode: AI agent asks questions based on player responses
+- Freeplay mode: AI agent asks questions based on player responses 
+    - lower question difficulty if required/applicable
 - settings menu
     - timer length adjustment
     - dark mode
